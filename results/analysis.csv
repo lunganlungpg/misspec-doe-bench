@@ -1,0 +1,8 @@
+truth,variance: blocks,variance: AR(1) x AR(1),variance: P-spline surface,honesty: blocks,honesty: AR(1) x AR(1),honesty: P-spline surface
+independent,0.5,0.623,0.636,1,0.807,0.788
+AR(1) x AR(1),0.361,0.263,0.308,0.998,1,0.868
+"Matern, oblique",0.176,0.101,0.0994,1.01,1.08,0.971
+linear slope,0.237,0.203,0.199,1.02,0.921,0.879
+smooth surface,0.285,0.17,0.147,1,1.07,1
+"season mean, non-separable",0.271,0.215,0.22,1,0.952,0.875
+machine strips,0.449,0.33,0.493,0.996,0.989,0.807
