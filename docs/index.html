@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>misspec-doe-bench: Which layouts survive a wrong model?</title>
+<meta name="description" content="A benchmark that tests field layouts against seven kinds of fields, lost plots and heavy tails.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Which layouts survive a wrong model?</h1>
+<p>Every optimal layout is optimal for some model of the field. The field does not know the model. Pick what the field is really like and how the trial is analysed, and see what each layout is still worth.</p>
+<nav><a href="#one">One field</a><a href="#all">Seven fields</a><a href="https://github.com/lunganlungpg/misspec-doe-bench/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/misspec-doe-bench">Code</a></nav>
+<section id="one"><h2>1. One kind of field</h2>
+<p>Twelve treatments, four replicates of 3 × 4 plots. The map shows one simulated field of the chosen kind, without treatments.</p>
+<div class="demo"><div class="c">
+<label>The field is really<select id="truth"></select></label>
+<button id="sim">Another field</button></div>
+<div class="two"><div id="fieldmap"></div><div><h3>True variance of a comparison, by analysis</h3><div id="an"></div><h3 style="margin-top:14px">Reported variance, compared with the truth</h3><div id="ho"></div></div></div>
+<p class="note">For the layout chosen below. Lower variance is better. A reported variance of less than 100% means that the standard errors are too small and small effects look significant too often.</p></div></section>
+
+<section id="all"><h2>2. One layout in seven kinds of fields</h2>
+<p>Choose a layout, or click two plots of the same replicate to swap them.</p>
+<div class="demo"><div class="c">
+<label>Layout<select id="lay"><option value="0">random blocks</option><option value="1">optimal for AR(1)</option><option value="2">optimal for a smooth surface</option><option value="3" selected>compromise, average</option><option value="4">compromise, worst case</option></select></label>
+<label>Analysis<select id="ana"><option value="1">AR(1) × AR(1)</option><option value="0">blocks</option><option value="2">P-spline surface</option></select></label><button id="new">New random blocks</button></div>
+<div class="two"><div id="map"></div><div><h3>Variance compared with random blocks</h3><div id="eff"></div></div></div>
+<div class="stats" id="st"></div><p class="note">The dashed line is the average of 40 random layouts. Bars left of it are better than random.</p></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const R=6,C=8,n=48,v=12,LT='BKDHFCDIIJGFJGBLALCEEHAKKCDHGEJAFEIGLIDCJLABHKBFGAHIFLCHKDBLIEAKJECFDJGBFGLKEBJCBIDCKIHGAJHEFALDDHLGEAHJCABFDLBCIJKEGKIFEGDIFAJGCABJLDBCLKHFIHEKKDCBHILEIFGEACDFALJHBJKGJKBLGHFAFIEACKBDCHDGLEIJFEHGLDJIJCDIKCAFKBALEGHBAFGKBLDELJEDICFAHICBGJKH'.match(/.{48}/g).map(s=>[...s].map(c=>c.charCodeAt(0)-65)),xy=range(n).map(i=>[Math.floor(i/C),i%C]),block=xy.map(([r,c])=>(r>2)*2+(c>3)),cov=f=>xy.map((a,i)=>xy.map((b,j)=>f(a,b,i===j))),lag=(a,b)=>[Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];
+function basis(m,K){const lo=0,hi=m-1+1e-9,h=(hi-lo)/(K-3),t=range(K+4).map(i=>lo+h*(i-3));return range(m).map(x=>{let B=range(K+3).map(i=>+(x>=t[i]&&x<t[i+1]));for(let k=1;k<4;k++)B=range(B.length-1).map(i=>(x-t[i])/(k*h)*B[i]+(t[i+k+1]-x)/(k*h)*B[i+1]);return B})}
+const norm=(K,s)=>{const m=trace(K)/n;return K.map((r,i)=>r.map((x,j)=>s*x/m+(i===j?1-s:0)))};
+const ar=cov((a,b,s)=>{const[r,c]=lag(a,b);return .8*.6**(r+c)+(s?.2:0)}),mat=(()=>{const t=Math.PI/6,z=xy.map(([r,c])=>[(Math.cos(t)*r+Math.sin(t)*c)/5,(-Math.sin(t)*r+Math.cos(t)*c)/2.5]);return z.map((a,i)=>z.map((b,j)=>{const h=Math.sqrt(3)*Math.hypot(a[0]-b[0],a[1]-b[1]);return .9*(1+h)*Math.exp(-h)+(i===j?.1:0)}))})(),slope=(()=>{const sd=[1.7078251,2.2912878],z=xy.map(([r,c])=>[(r-2.5)/sd[0],(c-3.5)/sd[1]]);return norm(z.map(a=>z.map(b=>a[0]*b[0]+a[1]*b[1])),.7)})(),spl=(()=>{const A=basis(R,6),B=basis(C,6),d=(x,y)=>x.reduce((s,a,i)=>s+a*y[i],0);return norm(xy.map(a=>xy.map(b=>d(A[a[0]],A[b[0]])*d(B[a[1]],B[b[1]]))),.8)})(),season=(()=>{const f=h=>{let s=0;for(let l=0;l<6;l++){const p=l*l+1;s+=(l?2*(6-l):6)*Math.exp(-.5*h/Math.sqrt(p))/p}return s},z=f(0);return cov((a,b,s)=>.9*f(Math.hypot(...lag(a,b)))/z+(s?.1:0))})(),strip=cov((a,b,s)=>(a[1]===b[1]?.6:0)+(s?.4:0)),id=cov((a,b,s)=>+s);
+const TR=[['independent',id],['AR(1) × AR(1)',ar],['Matérn, oblique',mat],['linear slope',slope],['smooth surface',spl],['season mean',season],['machine strips',strip]],AN=[['blocks',id],['AR(1) × AR(1)',ar],['P-spline surface',spl]];
+const ker=AN.map(([,V])=>{const Vi=inv(V),W=block.map(b=>range(4).map(k=>+(k===b))),A=mul(Vi,W),B=mul(mul(A,inv(mul(T(W),A))),T(A));return Vi.map((r,i)=>r.map((x,j)=>x-B[i][j]))});
+function perf(d,a){const M=ker[a],XM=zeros(v,n);for(let i=0;i<n;i++)for(let j=0;j<n;j++)XM[d[i]][j]+=M[i][j];const A=zeros(v,v);for(let i=0;i<v;i++)for(let j=0;j<n;j++)A[i][d[j]]+=XM[i][j];const G=inv(A.map(r=>r.map(x=>x+1/v))),Tm=mul(G,XM),m=range(n).map(j=>Tm.reduce((s,r)=>s+r[j],0)/v),E=Tm.map(r=>r.map((x,j)=>x-m[j])),P=mul(T(XM),Tm);const tg=trace(G)-1;return S=>{const ES=mul(E,S);let t=0,q=0;for(let i=0;i<v;i++)for(let j=0;j<n;j++)t+=ES[i][j]*E[i][j];for(let i=0;i<n;i++)for(let j=0;j<n;j++)q+=(M[i][j]-P[i][j])*S[i][j];return[2*t/(v-1),2*q/(n-4-v+1)*tg/(v-1)]}}
+const u=rng(8),rb=()=>{const p=range(4).map(()=>shuffle(range(v),u));const k=[0,0,0,0];return block.map(b=>p[b][k[b]++])};
+const refs=range(40).map(rb),base=AN.map((_,a)=>{const s=TR.map(()=>0);for(const d of refs){const f=perf(d,a);TR.forEach(([,S],i)=>s[i]+=f(S)[0]/40)}return s});
+let D=LT[3].slice(),sel=null,chol={},seed=3;
+$('truth').innerHTML=TR.map(([t],i)=>`<option value="${i}">${t}</option>`).join('');$('truth').value=1;
+function root(i){if(chol[i])return chol[i];const S=TR[i][1],L=zeros(n,n);for(let a=0;a<n;a++)for(let b=0;b<=a;b++){let s=S[a][b];for(let k=0;k<b;k++)s-=L[a][k]*L[b][k];L[a][b]=a===b?Math.sqrt(Math.max(s,1e-9)):s/L[b][b]}return chol[i]=L}
+function truth(){const t=val('truth'),q=rng(seed),g=range(n).map(()=>gauss(q)),y=root(t).map(r=>r.reduce((s,a,j)=>s+a*g[j],0)),m=Math.max(...y.map(Math.abs));field('fieldmap',R,C,(r,c)=>{const x=y[r*C+c];return{t:(x<0?'−':'')+Math.abs(x).toFixed(1),a:Math.abs(x)/m*.8,color:x>0?'var(--s1)':'var(--s2)'}},null,360);
+const p=AN.map((_,a)=>perf(D,a)(TR[t][1])),mx=Math.max(...p.map(x=>x[0]));bars('an',AN.map(([a],i)=>[a,p[i][0],p[i][0]===Math.min(...p.map(x=>x[0]))?'var(--s1)':'var(--grey)']),{left:118,f:x=>fmt(x,3),max:mx});bars('ho',AN.map(([a],i)=>[a,100*p[i][1]/p[i][0],p[i][1]/p[i][0]<.9?'var(--s2)':'var(--grey)']),{left:118,f:x=>fmt(x,0)+'%',max:130,ref:100})}
+function layout(){const a=val('ana'),f=perf(D,a),e=TR.map(([,S],i)=>f(S)[0]/base[a][i]);field('map',R,C,(r,c)=>({t:'ABCDEFGHIJKL'[D[r*C+c]],a:[0,.16,.16,0][block[r*C+c]],b:sel===r*C+c?'var(--s2)':null}),(r,c)=>{const i=r*C+c;if(sel===null)sel=i;else{if(sel!==i&&block[sel]===block[i])[D[i],D[sel]]=[D[sel],D[i]];sel=null}layout();truth()},360);
+bars('eff',TR.map(([t],i)=>[t,e[i],e[i]>1?'var(--s2)':'var(--s1)']),{left:112,f:x=>fmt(x,3),max:1.15,ref:1});const w=e.indexOf(Math.max(...e));stats('st',[[fmt(e.reduce((a,b)=>a+b)/7,3),'average'],[fmt(e[w],3),'worst: '+TR[w][0]]])}
+$('sim').onclick=()=>{seed++;truth()};$('truth').oninput=truth;$('ana').oninput=layout;$('lay').oninput=()=>{D=LT[val('lay')].slice();sel=null;layout();truth()};$('new').onclick=()=>{D=rb();sel=null;layout();truth()};window.addEventListener('resize',()=>{layout();truth()});layout();truth();
+</script>
+</body>
+</html>
