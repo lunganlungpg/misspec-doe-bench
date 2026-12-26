@@ -47,9 +47,18 @@ def pareto(points: np.ndarray) -> np.ndarray:
 
 
 def read_layout(path: Path) -> tuple[np.ndarray, int, int, list[str]]:
-    """A CSV file that looks like the field: one line for each row of plots."""
-    with open(path, newline="") as f:
-        cells = [[c.strip() for c in row] for row in csv.reader(f) if row]
+    """A CSV file that looks like the field: one line for each row of plots.
+
+    Commas, semicolons and tabs are recognised, and so is the invisible mark that spreadsheets
+    put at the start of a file.
+    """
+    text = Path(path).read_text(encoding="utf-8-sig")
+    first = text.lstrip().split("\n", 1)[0]
+    mark = max(",;\t", key=first.count)
+    rows = csv.reader(text.splitlines(), delimiter=mark)
+    cells = [[c.strip() for c in row] for row in rows if any(c.strip() for c in row)]
+    if not cells:
+        raise ValueError("the layout is empty")
     if len({len(r) for r in cells}) != 1 or any(c == "" for r in cells for c in r):
         raise ValueError("every row of the layout must have the same number of filled cells")
     names, codes = np.unique(np.array(cells).ravel(), return_inverse=True)
@@ -64,6 +73,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     d, rows, cols, names = read_layout(a.layout)
     v = len(names)
+    once = [name for name, n in zip(names, np.bincount(d)) if n == 1]
+    if v < 2 or len(once) == v:
+        ap.error("the layout needs at least two treatments, and some of them more than once")
+    if once:
+        print(f"note: only one plot of {', '.join(once[:5])}{' ...' if len(once) > 5 else ''}")
     if a.blocks:
         block, r2, c2, _ = read_layout(a.blocks)
         if (r2, c2) != (rows, cols):

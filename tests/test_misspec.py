@@ -99,3 +99,28 @@ def test_command_line(tmp_path, capsys, rng):
     a.write_text("A,B\nA\n")
     with pytest.raises(ValueError):
         B.read_layout(a)
+
+
+@pytest.mark.parametrize("mark", [",", ";", "\t"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_files_from_spreadsheets(tmp_path, mark, encoding):
+    """The invisible first character made the first plot a treatment of its own."""
+    f = tmp_path / "layout.csv"
+    f.write_text(
+        "\n".join(mark.join(r) for r in ("ABC", "BCA", "CAB")) + f"\n{mark * 2}\n",
+        encoding=encoding,
+    )
+    codes, rows, cols, names = B.read_layout(f)
+    assert names == ["A", "B", "C"] and (rows, cols) == (3, 3)
+    assert codes.tolist() == [0, 1, 2, 1, 2, 0, 2, 0, 1]
+
+
+def test_layouts_that_cannot_be_analysed(tmp_path, capsys):
+    f = tmp_path / "layout.csv"
+    f.write_text("A,B\nC,D\n")
+    with pytest.raises(SystemExit):
+        main([str(f)])
+    assert "more than once" in capsys.readouterr().err
+    f.write_text("\n")
+    with pytest.raises(ValueError, match="empty"):
+        B.read_layout(f)
